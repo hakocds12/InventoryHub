@@ -1,0 +1,78 @@
+@page "/fetchproducts"
+@using System.Text.Json
+
+<h3>Product List</h3>
+
+<ul>
+    @* ✅ Display the product list if it's loaded *@
+    @if (products != null)
+    {
+        foreach (var product in products)
+        {
+            <li>@product.Name - $@product.Price</li>
+        }
+    }
+    else
+    {
+        @* ✅ Show loading message while data is being fetched *@
+        <li>Loading...</li>
+    }
+</ul>
+
+@code {
+    // ✅ Array to hold the deserialized product data
+    // Copilot suggested using a nullable array to handle loading state
+    private Product[]? products;
+
+    // ✅ Fetch product data when the component initializes
+    // Copilot helped structure this logic and recommended error handling
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            // ✅ Create an HttpClient with the correct base address
+            // Copilot reminded me to match the server port to avoid 404 errors
+            var httpClient = new HttpClient
+            {
+                BaseAddress = new Uri("http://localhost:5177") // Replace with actual port
+            };
+
+            // ✅ Send GET request to the back-end API
+            var response = await httpClient.GetAsync("/api/productlist");
+
+            // ✅ Check if the response was successful
+            if (response.IsSuccessStatusCode)
+            {
+                // ✅ Read the JSON string from the response
+                var json = await response.Content.ReadAsStringAsync();
+
+                // ✅ Deserialize JSON into Product[] using case-insensitive matching
+                // Copilot suggested using JsonSerializerOptions for flexibility
+                products = JsonSerializer.Deserialize<Product[]>(json, new JsonSerializerOptions
+                {
+                    PropertyNameCaseInsensitive = true
+                });
+            }
+            else
+            {
+                // ✅ Log error if the API call fails
+                Console.Error.WriteLine($"API call failed: {response.StatusCode}");
+            }
+        }
+        catch (Exception ex)
+        {
+            // ✅ Catch and log any exceptions (e.g., malformed JSON, network issues)
+            Console.Error.WriteLine($"Error fetching products: {ex.Message}");
+        }
+    }
+
+    // ✅ Product model to match the JSON structure from the back-end
+    // Copilot helped define this class based on the API response
+    public class Product
+    {
+        public int Id { get; set; }
+        public string? Name { get; set; }
+        public double Price { get; set; }
+        public int Stock { get; set; }
+    }
+}
